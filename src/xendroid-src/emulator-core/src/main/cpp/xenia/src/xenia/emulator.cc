@@ -100,6 +100,12 @@ DEFINE_bool(
     "the scheduler's targeted wakes instead.",
     "Kernel");
 
+DEFINE_path(
+    reborn_mod_path, "",
+    "Optional UFC 3 Reborn mod folder. Top-level mod directories are overlaid "
+    "onto the mounted game disc.",
+    "General");
+
 DEFINE_string(
     launch_module, "",
     "Executable to launch from the .iso or the package instead of default.xex "
@@ -734,7 +740,46 @@ X_STATUS Emulator::LaunchPath(const std::filesystem::path& path) {
     } break;
     case FileSignatureType::XISO: {
       mount_result = MountPath(path, "\\Device\\Cdrom0");
-      return mount_result ? mount_result : LaunchDiscImage(path);
+      if (mount_result) {
+        return mount_result;
+      }
+
+      // Reborn mods ship replacement data directories (notably DAT). Mount
+      // each top-level directory at the matching path on the disc. The VFS
+      // resolves the most-specific mount first, so untouched disc files remain
+      // served by the original DiscImageDevice.
+      if (!cvars::reborn_mod_path.empty()) {
+        const std::filesystem::path mod_root =
+            std::filesystem::u8path(cvars::reborn_mod_path);
+        std::error_code ec;
+        if (std::filesystem::is_directory(mod_root, ec)) {
+          for (std::filesystem::directory_iterator it(mod_root, ec), end;
+               !ec && it != end; it.increment(ec)) {
+            if (!it->is_directory(ec) || ec) {
+              ec.clear();
+              continue;
+            }
+            const std::string folder_name = xe::path_to_utf8(it->path().filename());
+            if (folder_name.empty() || folder_name == "." || folder_name == "..") {
+              continue;
+            }
+            const std::string guest_mount =
+                std::string("\\Device\\Cdrom0\\") + folder_name;
+            auto overlay = std::make_unique<vfs::HostPathDevice>(
+                guest_mount, it->path(), true);
+            if (!overlay->Initialize()) {
+              XELOGW("UFC Reborn: unable to index overlay folder {}", it->path());
+              continue;
+            }
+            file_system_->RegisterDevice(std::move(overlay));
+            XELOGI("UFC Reborn: mounted {} at {}", it->path(), guest_mount);
+          }
+        } else {
+          XELOGW("UFC Reborn: mod path is not a readable directory: {}",
+                 mod_root);
+        }
+      }
+      return LaunchDiscImage(path);
     } break;
     case FileSignatureType::ZAR: {
       mount_result = MountPath(path, "\\Device\\Cdrom0");
