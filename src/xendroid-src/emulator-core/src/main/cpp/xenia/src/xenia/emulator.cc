@@ -766,7 +766,7 @@ X_STATUS Emulator::LaunchPath(const std::filesystem::path& path) {
                 continue;
               }
               std::error_code type_ec;
-              const bool is_directory = it->is_directory(type_ec);
+              it->is_directory(type_ec);
               if (type_ec) {
                 continue;
               }
