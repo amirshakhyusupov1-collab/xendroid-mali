@@ -39,9 +39,13 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: false
+          packages: platform-tools
 
-      - name: Install Android NDK and CMake
+      - name: Accept licenses and install Android NDK and CMake
         run: |
+          yes | sdkmanager --licenses
           sdkmanager "platforms;android-35" "ndk;29.0.14206865" "cmake;3.30.3"
 
       - name: Build debug APK
