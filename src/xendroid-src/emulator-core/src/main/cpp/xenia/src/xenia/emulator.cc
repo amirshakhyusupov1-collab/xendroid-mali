@@ -781,11 +781,12 @@ X_STATUS Emulator::LaunchPath(const std::filesystem::path& path) {
               }
             }
           } else {
-            XELOGW("UFC Reborn: unable to index mod folder {}", mod_root);
+            XELOGW("UFC Reborn: unable to index mod folder {}",
+                   xe::path_to_utf8(mod_root));
           }
         } else {
           XELOGW("UFC Reborn: mod path is not a readable directory: {}",
-                 mod_root);
+                 xe::path_to_utf8(mod_root));
         }
       }
       return LaunchDiscImage(path);
