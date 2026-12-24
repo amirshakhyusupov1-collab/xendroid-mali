@@ -200,10 +200,12 @@ def main():
                 generated += 1
             else:
                 failed += 1
-                msg = (r.stderr or "").strip().splitlines()
-                tail = msg[-1] if msg else "(no message)"
-                print(f"WARN: skipped {os.path.basename(src)} -> {ident}.h: {tail}",
-                      file=sys.stderr)
+                diagnostic = (r.stderr or "").strip()
+                print(
+                    f"WARN: skipped {os.path.basename(src)} -> {ident}.h:\\n"
+                    f"{diagnostic or '(no compiler diagnostic)'}",
+                    file=sys.stderr,
+                )
                 if strict:
                     return 1
 
