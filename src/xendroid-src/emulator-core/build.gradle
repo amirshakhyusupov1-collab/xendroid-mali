@@ -41,6 +41,15 @@ android {
             version '3.30.3'
         }
     }
+
+    sourceSets {
+        main {
+            jniLibs {
+                // These two libraries are built from source by CMake above.
+                excludes += ['**/libe.so', '**/libhardware_ProcessorInfo.so']
+            }
+        }
+    }
 }
 
 dependencies {
