@@ -744,35 +744,45 @@ X_STATUS Emulator::LaunchPath(const std::filesystem::path& path) {
         return mount_result;
       }
 
-      // Reborn mods ship replacement data directories (notably DAT). Mount
-      // each top-level directory at the matching path on the disc. The VFS
-      // resolves the most-specific mount first, so untouched disc files remain
-      // served by the original DiscImageDevice.
+      // Mount the selected Reborn directory as a private VFS device, then
+      // redirect each top-level entry on the disc to its counterpart there.
+      // Missing entries continue to resolve against the original ISO.
       if (!cvars::reborn_mod_path.empty()) {
-        const std::filesystem::path mod_root =
-            std::filesystem::u8path(cvars::reborn_mod_path);
+        const std::filesystem::path mod_root = cvars::reborn_mod_path;
         std::error_code ec;
         if (std::filesystem::is_directory(mod_root, ec)) {
-          for (std::filesystem::directory_iterator it(mod_root, ec), end;
-               !ec && it != end; it.increment(ec)) {
-            if (!it->is_directory(ec) || ec) {
-              ec.clear();
-              continue;
-            }
-            const std::string folder_name = xe::path_to_utf8(it->path().filename());
-            if (folder_name.empty() || folder_name == "." || folder_name == "..") {
-              continue;
-            }
-            const std::string guest_mount =
-                std::string("\\Device\\Cdrom0\\") + folder_name;
-            auto overlay = std::make_unique<vfs::HostPathDevice>(
-                guest_mount, it->path(), true);
-            if (!overlay->Initialize()) {
-              XELOGW("UFC Reborn: unable to index overlay folder {}", it->path());
-              continue;
-            }
+          constexpr std::string_view kOverlayMount =
+              "\\Device\\Cdrom0\\__reborn_overlay";
+          auto overlay = std::make_unique<vfs::HostPathDevice>(
+              kOverlayMount, mod_root, true);
+          if (overlay->Initialize()) {
             file_system_->RegisterDevice(std::move(overlay));
-            XELOGI("UFC Reborn: mounted {} at {}", it->path(), guest_mount);
+            for (std::filesystem::directory_iterator it(mod_root, ec), finish;
+                 !ec && it != finish; it.increment(ec)) {
+              const std::string name = xe::path_to_utf8(it->path().filename());
+              if (name.empty() || name == "." || name == ".." ||
+                  name == "__reborn_overlay") {
+                continue;
+              }
+              std::error_code type_ec;
+              const bool is_directory = it->is_directory(type_ec);
+              if (type_ec) {
+                continue;
+              }
+              const std::string disc_path =
+                  std::string("\\Device\\Cdrom0\\") + name +
+                  (is_directory ? "\\" : "");
+              const std::string overlay_path =
+                  std::string(kOverlayMount) + "\\" + name +
+                  (is_directory ? "\\" : "");
+              if (!file_system_->RegisterSymbolicLink(disc_path, overlay_path)) {
+                XELOGW("UFC Reborn: could not redirect {}", disc_path);
+              } else {
+                XELOGI("UFC Reborn: overlay {} -> {}", disc_path, overlay_path);
+              }
+            }
+          } else {
+            XELOGW("UFC Reborn: unable to index mod folder {}", mod_root);
           }
         } else {
           XELOGW("UFC Reborn: mod path is not a readable directory: {}",
