@@ -106,6 +106,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
         const val EXTRA_DISC_PATHS = "disc_paths"
         const val EXTRA_TITLE_ID = "title_id"           // keys must match GameLibraryViewModel
         const val EXTRA_GAME_NAME = "game_name"
+        const val EXTRA_REBORN_MOD_PATH = "reborn_mod_path"
 
         // Default Android-KeyEvent -> VirtualControl KEY_CODE map, mirrored locally because
         // VirtualControl lives in :app, not on the :app-compose classpath.
@@ -303,7 +304,10 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
                 runCatching { SessionLogs.ensureCaptureRunning() }
                     .onFailure { Log.w(TAG, "Session log capture failed", it) }
             }
-            prepareNativeRealPath(gameUri)                // back on main
+            prepareNativeRealPath(
+                gameUri,
+                intent.getStringExtra(EXTRA_REBORN_MOD_PATH),
+            )                                               // back on main
             installSurfaceView()
         }
     }
@@ -349,7 +353,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
 
     /** PRE-surface setup in order: setupContext -> setupGamePathReal -> launch args ->
      *  uri info list. [absPath] is an absolute host path. */
-    private fun prepareNativeRealPath(absPath: String) {
+    private fun prepareNativeRealPath(absPath: String, rebornModPath: String?) {
         session.setupContext(this)
         session.setupGamePathReal(absPath)
         session.setupLaunchArgs(arrayOf(
@@ -359,6 +363,7 @@ class EmulatorHostActivity : ComponentActivity(), SurfaceHolder.Callback {
             // One app session = one xe.log: emulator runs append, the shelver rotates at
             // the next app-session start.
             "--log_append=true",
+            "--reborn_mod_path=" + (rebornModPath ?: ""),
         ))
         session.setupUriInfoListFile(Application.get_uri_info_list_file().absolutePath)
     }
