@@ -771,11 +771,9 @@ X_STATUS Emulator::LaunchPath(const std::filesystem::path& path) {
                 continue;
               }
               const std::string disc_path =
-                  std::string("\\Device\\Cdrom0\\") + name +
-                  (is_directory ? "\\" : "");
+                  std::string("\\Device\\Cdrom0\\") + name;
               const std::string overlay_path =
-                  std::string(kOverlayMount) + "\\" + name +
-                  (is_directory ? "\\" : "");
+                  std::string(kOverlayMount) + "\\" + name;
               if (!file_system_->RegisterSymbolicLink(disc_path, overlay_path)) {
                 XELOGW("UFC Reborn: could not redirect {}", disc_path);
               } else {
