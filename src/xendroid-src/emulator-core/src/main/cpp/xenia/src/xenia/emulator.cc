@@ -10,6 +10,7 @@
 #include <vector>
 #include <unistd.h>
 #include <ranges>
+#include <system_error>
 
 #include "xenia/emulator.h"
 
