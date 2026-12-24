@@ -37,6 +37,7 @@ const val EXTRA_DISC_LABELS = "disc_labels"
 const val EXTRA_DISC_PATHS = "disc_paths"
 const val EXTRA_TITLE_ID = "title_id"
 const val EXTRA_GAME_NAME = "game_name"
+const val EXTRA_REBORN_MOD_PATH = "reborn_mod_path"
 
 /** Minimum time the pull-to-refresh indicator stays up, so a fast warm-cache rescan
  *  doesn't outrun its reveal animation and leave it visually stuck. */
@@ -159,6 +160,10 @@ class GameLibraryViewModel(
         Intent(ACTION_LAUNCH_GAME).apply {
             setPackage(appContext.packageName)          // self; host is in this app
             putExtra(EXTRA_GAME_URI, game.launchUri)
+            appContext.getSharedPreferences("xendroid_settings", Context.MODE_PRIVATE)
+                .getString("reborn_mod_path", null)
+                ?.takeIf { it.isNotBlank() }
+                ?.let { putExtra(EXTRA_REBORN_MOD_PATH, it) }
             game.titleId?.takeIf { it.isNotBlank() && it != "00000000" }?.let {
                 putExtra(EXTRA_TITLE_ID, it)
             }
