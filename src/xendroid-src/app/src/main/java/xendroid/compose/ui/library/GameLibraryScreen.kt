@@ -85,6 +85,7 @@ fun GameLibraryScreen(
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
 
     var showBrowser by remember { mutableStateOf(false) }
+    var showRebornBrowser by remember { mutableStateOf(false) }
     var allFilesGranted by remember { mutableStateOf(AllFilesAccess.isGranted()) }
     // Not-yet-granted sends the user to Settings; the grant returns no result, so it is
     // observed on the next ON_START.
@@ -115,6 +116,18 @@ fun GameLibraryScreen(
                 viewModel.onRealPathFolderPicked(path)
             },
             onCancel = { showBrowser = false },
+        )
+        return
+    }
+
+    if (showRebornBrowser) {
+        FolderBrowserScreen(
+            onFolderChosen = { path ->
+                showRebornBrowser = false
+                context.getSharedPreferences("xendroid_settings", Context.MODE_PRIVATE)
+                    .edit().putString("reborn_mod_path", path).apply()
+            },
+            onCancel = { showRebornBrowser = false },
         )
         return
     }
@@ -158,6 +171,14 @@ fun GameLibraryScreen(
                                 onClick = { menuOpen = false; startRealPathMode() },
                             )
                         }
+                        DropdownMenuItem(
+                            text = { Text("Set UFC 3 Reborn folder") },
+                            onClick = {
+                                menuOpen = false
+                                if (AllFilesAccess.isGranted()) showRebornBrowser = true
+                                else AllFilesAccess.requestAccess(context)
+                            },
+                        )
                         DropdownMenuItem(
                             text = { Text("Install content") },
                             onClick = { menuOpen = false; onOpenInstallContent() },
