@@ -153,7 +153,15 @@ bool VirtualFileSystem::ResolveSymbolicLink(const std::string_view path,
   while (true) {
     auto it =
         std::find_if(symlinks_.cbegin(), symlinks_.cend(), [&](const auto& s) {
-          return xe::utf8::starts_with_case(result, s.first);
+          if (!xe::utf8::starts_with_case(result, s.first)) {
+            return false;
+          }
+          // A symbolic link matches a whole path component. This prevents a
+          // link for "DAT" from also capturing unrelated paths such as "DAT2".
+          const char last = s.first.empty() ? '\\0' : s.first.back();
+          return last == '\\' || last == ':' ||
+                 result.size() == s.first.size() ||
+                 result[s.first.size()] == '\\';
         });
     if (it == symlinks_.cend()) {
       break;
